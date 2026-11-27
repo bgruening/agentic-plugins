@@ -113,7 +113,12 @@ export default Plugin.define({
   id: "galaxy",
   async setup(ctx) {
     const options = (ctx.options ?? {}) as GalaxyOptions
-    const requested = options.packs ?? packsFromEnv() ?? DEFAULT_PACKS
+    const requested =
+      options.packs === "all"
+        ? [...ALL_PACKS]
+        : Array.isArray(options.packs)
+          ? options.packs
+          : (packsFromEnv() ?? DEFAULT_PACKS)
     const unknown = requested.filter((p) => !ALL_PACKS.includes(p))
     if (unknown.length > 0) {
       console.warn(`[galaxy] ignoring unknown packs: ${unknown.join(", ")} (valid: ${ALL_PACKS.join(", ")})`)
