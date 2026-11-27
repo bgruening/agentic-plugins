@@ -4,16 +4,26 @@
   "description": "Galaxy MCP server configuration and curated Galaxy skills for Pi and other AI coding agents",
   "keywords": [
     "pi-package",
+    "opencode-plugin",
     "galaxy",
     "bioinformatics",
     "mcp",
-    "skills"
+    "skills",
+    "workflow-foundry",
+    "nextflow"
   ],
   "license": "MIT",
   "homepage": "https://github.com/galaxyproject/agentic-plugins",
   "repository": {
     "type": "git",
     "url": "https://github.com/galaxyproject/agentic-plugins"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./opencode/index.ts"
+  },
+  "dependencies": {
+    "@opencode/plugin": "latest"
   },
   "pi": {
     "skills": [

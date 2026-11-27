@@ -25,6 +25,7 @@ Questions, working UDT examples, and beta feedback: **[GitHub Discussions (`Agen
 | Antigravity (`agy`) | [docs/antigravity.md](docs/antigravity.md) | `git clone` this repo, then `agy plugin install <clone>/plugins/galaxy-mcp` and `.../galaxy-skills` |
 | Pi | [docs/pi.md](docs/pi.md) | `pi mcp add galaxy -- uvx galaxy-mcp` then `pi install git:github.com/galaxyproject/agentic-plugins` |
 | Cursor | [docs/cursor.md](docs/cursor.md) | **Customize › From GitHub Repository** › `galaxyproject/agentic-plugins` (`galaxy-mcp` + `galaxy-skills`) |
+| OpenCode | [docs/opencode.md](docs/opencode.md) | `opencode plugin add github:galaxyproject/agentic-plugins` (object-form `options.packs` adds dev skills and the Workflow Foundry casts) |
 | Claude Desktop | [docs/claude-desktop.md](docs/claude-desktop.md) | Open `galaxy-mcp.mcpb` from the [latest release](https://github.com/galaxyproject/agentic-plugins/releases/latest) (no terminal; MCP server only) |
 
 ## What is in the box
@@ -33,7 +34,9 @@ Four plugins live under `plugins/`. Each directory is simultaneously a Claude
 Code plugin (`.claude-plugin/plugin.json`), a Codex plugin
 (`.codex-plugin/plugin.json`), a Cursor plugin (`.cursor-plugin/plugin.json`)
 and an Antigravity plugin (`plugin.json`); the root `package.json` exposes the
-same directories as a Pi package. `bundles/claude-desktop/` is a separate
+same directories as a Pi package and as an OpenCode plugin (server part in
+`opencode/`, which registers `galaxy-mcp` and the skill packs; `options.packs`
+selects which). `bundles/claude-desktop/` is a separate
 one-click installer for Claude Desktop (MCP server only).
 
 | Plugin | Audience | Contents | Origin |
@@ -61,6 +64,7 @@ project `.env` file. Harnesses differ in how the environment gets there:
 | Antigravity | Shell environment inherited as-is (or workspace `.env` for GUI IDE); `${VAR}` in `mcp_config.json` is not expanded |
 | Pi | Built-in `mcp` extension (or `pi-mcp-adapter`) inherits the shell environment (or project `.env`) |
 | Cursor | `${env:GALAXY_URL}` / `${env:GALAXY_API_KEY}` interpolated in `mcp/cursor.json` (or project `.env`) |
+| OpenCode | Shell environment inherited by the server process (or project `.env`); optional `options.url` pin; the key never goes into `opencode.json` |
 
 ## Repository layout
 
@@ -68,7 +72,10 @@ project `.env` file. Harnesses differ in how the environment gets there:
 .claude-plugin/marketplace.json   Claude Code marketplace "galaxyproject"
 .agents/plugins/marketplace.json  Codex marketplace "galaxyproject"
 .cursor-plugin/marketplace.json   Cursor marketplace "galaxyproject"
-package.json                      Pi package manifest (pi.skills, pi.mcp)
+package.json                      Pi package manifest (pi.skills, pi.mcp) and OpenCode
+                                  plugin manifest (exports ".", @opencode/plugin)
+opencode/                         OpenCode server plugin: registers the galaxy MCP server
+                                  and the vendored skill packs (options.packs)
 plugins/
   galaxy-mcp/                     MCP configs (mcp/*.json, mcp_config.json) + galaxy-connect skill
   galaxy-skills/                  vendored copy of galaxy-skills skills/ (using Galaxy)
@@ -118,6 +125,7 @@ requiring an API key:
 | `codex` | With an isolated `CODEX_HOME`, installs all four plugins from the checkout as a local marketplace, checks `codex mcp list` shows `galaxy`, and asserts >=80 skills appear in `codex debug prompt-input` |
 | `antigravity` | `agy plugin validate` on each plugin |
 | `pi` | Loads every `pi.skills` root with Pi's `loadSkillsFromDir` and verifies no duplicates |
+| `opencode` | With an isolated `OPENCODE_CONFIG_DIR`, loads the checkout as a package plugin and asserts the `galaxy` MCP server registers and the full skill set (>=86) is advertised |
 | `mcp-smoke` | Starts `uvx galaxy-mcp` and the Claude Desktop bundle's `uv run` entry point over stdio, completes the MCP handshake and checks core tools; with `GALAXY_API_KEY` set, calls `get_user` live |
 | `claude-desktop-bundle` | `mcpb validate` + `mcpb pack`, uploaded as a build artifact |
 
@@ -131,6 +139,9 @@ for p in plugins/*/; do agy plugin validate "$p"; done
 python3 scripts/mcp_smoke.py
 npx @anthropic-ai/mcpb validate bundles/claude-desktop/manifest.json
 ```
+
+The `opencode` job needs a session (headless, via a mock provider); see
+`.github/workflows/validate.yml` for the exact recipe.
 
 ## Maintaining
 

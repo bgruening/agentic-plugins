@@ -92,6 +92,67 @@ jobs:
       - run: cd .github/ci-tools && npm install --no-audit --no-fund
       - run: cd .github/ci-tools && node check-pi-skills.mjs "$GITHUB_WORKSPACE"
 
+  opencode:
+    name: OpenCode (package plugin + skill inventory)
+    runs-on: ubuntu-latest
+    env:
+      # isolate the global config and plugin installs
+      XDG_CONFIG_HOME: ${{ github.workspace }}/.opencode-xdg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the opencode job pushes HEAD to a local bare repo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v5
+      - run: npm install -g opencode-ai && opencode --version
+      - name: Install this checkout as a package plugin
+        run: |
+          git init -q --bare "$RUNNER_TEMP/agentic-plugins.git"
+          git push -q "$GITHUB_WORKSPACE" "HEAD:refs/heads/ci-check"
+          opencode plugin add "git+file://$RUNNER_TEMP/agentic-plugins.git#ci-check"
+          # switch the entry to the object form to enable every skill pack
+          python3 - <<'EOF'
+          import json, os, re
+          path = os.path.join(os.environ["XDG_CONFIG_HOME"], "opencode", "opencode.jsonc")
+          text = open(path).read()
+          target = "git+file://%s/agentic-plugins.git#ci-check" % os.environ["RUNNER_TEMP"]
+          text = text.replace('"%s"' % target,
+              '{"package": "%s", "options": {"packs": "all"}}' % target)
+          open(path, "w").write(text)
+          EOF
+      - name: Headless session boots the plugin (mock provider)
+        run: |
+          mkdir -p "$RUNNER_TEMP/oc-ws"
+          cat > "$RUNNER_TEMP/oc-ws/opencode.jsonc" <<'JSON'
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "provider": {
+              "mock": {
+                "name": "mock", "npm": "@ai-sdk/openai-compatible",
+                "options": { "baseURL": "http://127.0.0.1:8931/v1", "apiKey": "x" },
+                "models": { "mock": { "name": "mock" } }
+              }
+            }
+          }
+          JSON
+          python3 .github/ci-tools/opencode-mock.py &
+          sleep 1
+          cd "$RUNNER_TEMP/oc-ws"
+          opencode run --model mock/mock "hi"
+      - name: galaxy MCP server registered
+        run: |
+          opencode api get "/api/mcp?location%5Bdirectory%5D=$RUNNER_TEMP/oc-ws" | tee /tmp/mcp.json
+          jq -e '.data[] | select(.name == "galaxy")' /tmp/mcp.json
+      - name: Full skill inventory advertised (>=86)
+        run: |
+          opencode api get "/api/skill?location%5Bdirectory%5D=$RUNNER_TEMP/oc-ws" > /tmp/skills.json
+          jq -e '.data | length >= 86' /tmp/skills.json
+          for s in galaxy-connect collection-manipulation pipeline-nextflow-to-galaxy nf-process-to-galaxy-tool discover-shed-tool validate-galaxy-workflow; do
+            jq -e --arg id "$s" '.data[] | select(.id == $id)' /tmp/skills.json
+          done
+
   mcp-smoke:
     name: galaxy-mcp starts (uvx and Claude Desktop bundle)
     runs-on: ubuntu-latest

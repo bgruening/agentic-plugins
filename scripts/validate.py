@@ -9,6 +9,7 @@ Exit code 1 on any failure. Checks:
     (pi entries may also be parent directories)
   * no plugin has a root .mcp.json (it would be auto-loaded twice next to the per-harness files)
   * mirror plugins have UPSTREAM.json and their generated manifests are up to date
+  * the root package.json also works as the OpenCode manifest (exports ".", @opencode/plugin dep)
 """
 from __future__ import annotations
 
@@ -186,6 +187,19 @@ def main() -> int:
     mcp_ref = pkg.get("pi", {}).get("mcp")
     if mcp_ref and not (ROOT / mcp_ref).is_file():
         err(f"package.json pi.mcp: {mcp_ref} missing")
+
+    # OpenCode package: the root package.json doubles as the OpenCode manifest
+    # (exports "." is the server part loaded via `opencode plugin add`).
+    oc_entry = (pkg.get("exports") or {}).get(".")
+    if not oc_entry:
+        err("package.json: exports '.' missing (OpenCode server part)")
+    elif not (ROOT / oc_entry).is_file():
+        err(f"package.json: exports '.' points at missing {oc_entry}")
+    if "@opencode/plugin" not in (pkg.get("dependencies") or {}):
+        err("package.json: dependencies '@opencode/plugin' missing")
+    for pack in ("galaxy-mcp", "galaxy-skills", "galaxy-dev-skills", "foundry-skills"):
+        if not (PLUGINS / pack / "skills").is_dir():
+            err(f"opencode plugin: plugins/{pack}/skills missing")
 
     # Generated manifests up to date?
     before = {p: p.read_text() for p in [

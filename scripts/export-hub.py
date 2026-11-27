@@ -27,11 +27,12 @@ REPO_URL = "https://github.com/galaxyproject/agentic-plugins"
 PRIMARY_GUIDES = [  # (docs file, hub id, display name)
     ("claude-code.md", "claude-code", "Claude Code"),
     ("codex.md", "codex", "Codex CLI"),
+    ("opencode.md", "opencode", "OpenCode"),
     ("antigravity.md", "antigravity", "Antigravity"),
     ("claude-desktop.md", "claude-desktop", "Claude Desktop"),
 ]
 
-OTHER_PANEL = f"""Connects [Pi](https://pi.dev), [Cursor](https://cursor.com), OpenCode, or any MCP-capable coding agent to Galaxy with `galaxy-mcp` (48 Galaxy tools) and curated `galaxy-skills`.
+OTHER_PANEL = f"""Connects [Pi](https://pi.dev), [Cursor](https://cursor.com), or any MCP-capable coding agent to Galaxy with `galaxy-mcp` (48 Galaxy tools) and curated `galaxy-skills`. OpenCode has [its own guide](#opencode).
 
 #### Step A · Get your Galaxy API key, request UDT access, and export credentials
 
@@ -65,7 +66,7 @@ Restart `pi` afterwards (`pi mcp list` checks the connection). *(Full guide: [do
 2. Install **`galaxy-mcp`** and **`galaxy-skills`** *(skip `galaxy-dev-skills` and `foundry-skills` unless you build XML wrappers or Foundry workflows)*.
 3. Run **Developer: Reload Window**. *(Full guide + one-click MCP link: [docs/cursor.md]({REPO_URL}/blob/main/docs/cursor.md).)*
 
-<h5 id="generic-mcp">OpenCode or any MCP + Agent Skills client</h5>
+<h5 id="generic-mcp">Any MCP + Agent Skills client</h5>
 
 Clone the skills into `~/.agents/skills/` and register `uvx galaxy-mcp` in your agent's MCP config:
 
